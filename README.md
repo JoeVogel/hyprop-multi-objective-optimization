@@ -7,6 +7,48 @@ Because of the size of the result files, I've put them on Google Drive. You can 
 
 ## Modules
 
+### Propeller export (STL and STEP)
+
+Run from the repository root to export one candidate from a results CSV. The
+`--row` index starts at zero and excludes the header.
+
+```bash
+python -m src.exporter src/results/2026-03-14_09-20-56/pareto_front.csv candidate.stl --row 6
+python -m src.exporter src/results/2026-03-14_09-20-56/pareto_front.csv candidate.step --row 6
+```
+
+Python callers can also use the exporter directly with an optimization
+`Individual` or a result row (such as a `csv.DictReader` record).
+
+```python
+from src.exporter import export_propeller_step, export_propeller_stl
+
+export_propeller_stl(individual, "candidate.stl", hub_height_mm=12)
+export_propeller_step(individual, "candidate.step", hub_height_mm=12)
+```
+
+The exporter reads `D`, `B`, `hub_radius`, `number_of_sections`, `foil_list`,
+`chord_list` and `pitch_list`. Input lengths are in metres and pitches are
+in degrees. Both formats use millimetre coordinates. STEP (`.step` or `.stp`) stores the same geometry
+as a solid with planar faces. Increasing `--samples` adds faces and improves
+the chordwise approximation of each profile.
+
+The repository includes three airfoil profiles for export: E63, NACA4412 and
+NACA0018. To export a design with another profile, add its coordinate CSV to
+`data/airfoil_coords/` using the lowercase profile name from `foil_list`
+(for example, `NACA2412` uses `naca2412.csv`). Use the header `X,Y`, express
+both coordinates as percentages of the chord, and list points from the
+trailing edge along the upper surface to the leading edge, then back along
+the lower surface to the trailing edge.
+
+The surfaces connect corresponding airfoil points at the BEMT section
+centres. The export aligns sections at mid-chord, extends the first and last
+profiles to the hub radius and tip plane, and closes the trailing edges.
+The blades join a solid faceted hub through a short transition. The hub
+defaults to a height equal to its diameter, increased if needed to fit the
+blade attachment. Use `--hub-height-mm` to set the height and `--samples` to
+change the default of 81 points per airfoil surface.
+
 ### Airfoil Module
 
 This module provides tools for loading airfoil data and retrieving aerodynamic coefficients (lift and drag) for use in solvers such as Blade Element Momentum Theory (BEMT). It also supports visualization of the aerodynamic polars for different airfoils.
