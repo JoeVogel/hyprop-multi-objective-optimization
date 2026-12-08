@@ -22,6 +22,8 @@ def main():
     parser.add_argument("--row", type=int, default=0, help="zero-based CSV data row")
     parser.add_argument("--hub-height-mm", type=float)
     parser.add_argument("--samples", type=int, default=81, help="points per airfoil surface")
+    parser.add_argument("--smooth", action="store_true", help="smooth the blade along its span")
+    parser.add_argument("--smooth-passes", type=int, help="enable spanwise smoothing with this many passes")
     args = parser.parse_args()
     if args.row < 0:
         parser.error("--row must be non-negative")
@@ -37,6 +39,7 @@ def main():
             raise ValueError("Output extension must be .stl, .step or .stp")
         path = exporter(
             design, args.output, hub_height_mm=args.hub_height_mm, samples=args.samples,
+            smooth=args.smooth, smooth_passes=args.smooth_passes,
         )
     except (OSError, ValueError, KeyError, TypeError) as error:
         parser.error(str(error))

@@ -43,11 +43,31 @@ the lower surface to the trailing edge.
 
 The surfaces connect corresponding airfoil points at the BEMT section
 centres. The export aligns sections at mid-chord, extends the first and last
-profiles to the hub radius and tip plane, and closes the trailing edges.
-The blades join a solid faceted hub through a short transition. The hub
-defaults to a height equal to its diameter, increased if needed to fit the
-blade attachment. Use `--hub-height-mm` to set the height and `--samples` to
+profiles toward the hub and to the tip plane, and closes the trailing edges.
+The blades join a solid hub with a circular base and a tapered, rounded nose
+on the positive Z side. The circumference is sampled at intervals of at
+most 5 degrees. The hub height, measured from the base to the nose, defaults
+to its diameter and increases if needed to fit the blade attachment.
+Use `--hub-height-mm` to set the height and `--samples` to
 change the default of 81 points per airfoil surface.
+
+Use `--smooth` for STL or STEP to reduce abrupt changes along the blade span.
+The option smooths the chord and pitch distributions, blends changes of
+airfoil, and adds intermediate radial sections. It preserves the root and
+tip profiles and the hub dimensions. It changes the reconstructed blade
+geometry between those endpoints, and the STEP is still a faceted solid.
+The default is two smoothing passes. Use `--smooth-passes 8` for stronger
+smoothing. In Python, pass `smooth=True` or `smooth_passes=8` to either
+exporter.
+
+To compare a candidate with its smoothed version under the same BEMT
+conditions, run `python src/evaluate_candidate.py path/to/pareto_front.csv
+--row 0 --smooth`. The evaluator uses the same chord and pitch smoothing
+as the exporters at the original radial section centres. BEMT uses the
+original airfoil polar at each centre. The additional sections and the
+profile blends between them are used to build the exported surfaces.
+Use the same `--smooth-passes` value for evaluation and export when comparing
+a custom smoothing intensity.
 
 ### Airfoil Module
 

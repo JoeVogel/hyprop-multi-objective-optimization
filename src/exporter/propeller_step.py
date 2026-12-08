@@ -17,9 +17,11 @@ def _references(numbers):
     return ",".join(f"#{number}" for number in numbers)
 
 
-def export_propeller_step(design, output, *, hub_height_mm=None, samples=81):
+def export_propeller_step(design, output, *, hub_height_mm=None, samples=81, smooth=False, smooth_passes=None):
     """Export an Individual or a result row as a faceted solid in millimetres."""
-    triangles, normals = propeller_geometry(design, hub_height_mm, samples)
+    triangles, normals = propeller_geometry(
+        design, hub_height_mm, samples, smooth=smooth, smooth_passes=smooth_passes,
+    )
     vertices, indices = np.unique(triangles.reshape(-1, 3), axis=0, return_inverse=True)
     output = Path(output)
     timestamp = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S")
