@@ -296,11 +296,6 @@ class NSGAII:
 
             foil = [random.choice(self.foil_options) for _ in range(n)]
 
-            max_delta_pitch = (self.max_alpha - self.min_alpha) * 0.2  # Exemple: 20% of range
-            max_delta_chord = 0.005 # Exemple: 0.5 cm
-
-            pitch = self._smooth_profile(pitch, max_delta_pitch)
-            chord = self._smooth_profile(chord, max_delta_chord)
             return chord, pitch, foil
 
         archetypes = [
@@ -316,6 +311,7 @@ class NSGAII:
 
             generator = random.choice(archetypes)
             chord, pitch, foil = generator()
+            chord, pitch = self._limit_section_changes(chord, pitch)
 
             individual = Individual(
                 D=self.diameter,
@@ -485,6 +481,11 @@ class NSGAII:
                 smoothed[i] = smoothed[i - 1] + max_delta * math.copysign(1, delta)
         return smoothed
 
+    def _limit_section_changes(self, chords, pitches):
+        """Apply the same neighboring-section limits to all generated blades."""
+        max_delta_pitch = 0.2 * (self.max_alpha - self.min_alpha)
+        return self._smooth_profile(chords, 0.005), self._smooth_profile(pitches, max_delta_pitch)
+
     def _crossover(self, parent1, parent2):
         """
         Performs crossover between two parents to produce a child.
@@ -495,12 +496,6 @@ class NSGAII:
 
         child_pitch = list(parent1.pitch_list[:cut]) + list(parent2.pitch_list[cut:])
         child_chord = list(parent1.chord_list[:cut]) + list(parent2.chord_list[cut:])
-
-        max_delta_pitch = (self.max_alpha - self.min_alpha) * 0.2  # Exemple: 20% of range
-        max_delta_chord = 0.005 # Exemple: 0.5 cm
-
-        self._smooth_profile(child_pitch, max_delta=max_delta_pitch)  # Limita variação de pitch entre seções
-        self._smooth_profile(child_chord, max_delta=max_delta_chord)  # Limita variação de chord entre seções
 
         child_foil  = list(parent1.foil_list[:cut])  + list(parent2.foil_list[cut:])
 
@@ -521,6 +516,7 @@ class NSGAII:
             child_chord[cut - 1] = interp_chord
             child_chord[cut]     = interp_chord
 
+        child_chord, child_pitch = self._limit_section_changes(child_chord, child_pitch)
         child_B = random.choice([parent1.B, parent2.B])
 
         # Create child individual
@@ -610,8 +606,7 @@ class NSGAII:
             foil_list[i] = new_foil
 
         # Update individual
-        individual.pitch_list = pitch_list
-        individual.chord_list = chord_list
+        individual.chord_list, individual.pitch_list = self._limit_section_changes(chord_list, pitch_list)
         individual.foil_list  = foil_list
 
         individual.aerial_fitness  = None
@@ -698,4 +693,4 @@ class NSGAII:
             self._write_pareto_front_csv(fronts[0])
             logger.info(f"[NSGA-II] Pareto front saved in {self.front_csv_path}")
 
-        return fronts           
+        return fronts
